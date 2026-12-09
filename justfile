@@ -51,3 +51,39 @@ gc_run_brc_m:
 gc_run_brc_b:
   #!/bin/bash
   MEASUREMENTS_FILE=$PWD/challenge/data/{{big_measurements}} go run go-solution-claude/main.go
+
+duckdb_query := "
+.timer on
+SELECT city,
+       MIN(temp) AS min_temp,
+       MAX(temp) AS max_temp,
+       AVG(temp)::DECIMAL(4,1) AS avg_temp
+FROM read_csv('DATA_DIR/FILE',
+    delim = ';',
+    header = false,
+    auto_detect = false,
+    columns = {'city': 'VARCHAR', 'temp': 'DECIMAL(3,1)'})
+GROUP BY city
+ORDER BY city;
+"
+
+# interactive shell in docker (slow on macOS: VM file sharing + limited CPUs)
+run_duckdb:
+  #!/bin/bash
+  docker run --rm --name duckdb -it \
+  --volume=./challenge/data:/mnt/data \
+  duckdb/duckdb:2.0.1
+
+# run the query in docker: just d_run_brc measurements_10000000.txt
+d_run_brc file=small_measurements:
+  #!/bin/bash
+  QUERY=$(echo "{{duckdb_query}}" | sed "s|DATA_DIR|/mnt/data|; s|FILE|{{file}}|")
+  echo "$QUERY" | docker run --rm -i \
+  --volume=./challenge/data:/mnt/data \
+  duckdb/duckdb:2.0.1
+
+# run the query natively (brew install duckdb): just n_run_brc measurements.txt
+n_run_brc file=small_measurements:
+  #!/bin/bash
+  QUERY=$(echo "{{duckdb_query}}" | sed "s|DATA_DIR|$PWD/challenge/data|; s|FILE|{{file}}|")
+  echo "$QUERY" | duckdb
