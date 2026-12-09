@@ -342,8 +342,8 @@ func main() {
 	//
 	// (This is a Unix-only call. Windows needs a different API.)
 	data, err := syscall.Mmap(int(f.Fd()), 0, int(st.Size()),
-		syscall.PROT_READ,  // we only ever read
-		syscall.MAP_SHARED) // share the kernel's existing page cache
+		syscall.PROT_READ,   // we only ever read
+		syscall.MAP_PRIVATE) // share the kernel's existing page cache
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
